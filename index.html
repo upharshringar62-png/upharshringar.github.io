@@ -570,16 +570,18 @@ window.loadProducts = async function(){
   globalProducts = allDocs;
   const selectedCategory=document.getElementById("filterCategory")?document.getElementById("filterCategory").value:"";
   const searchText=document.getElementById("searchBox")?.value.toLowerCase()||"";
+ const adminSearchText=(window.adminSearchText||"").toLowerCase();
   const isAdmin=window.isAdmin===true;
   products.innerHTML="";
-  if(adminList) adminList.innerHTML="<h3 style='margin-top:20px;'>📋 Uploaded Products - Edit/Delete</h3>";
+  if(adminList) adminList.innerHTML=`<h3 style='margin-top:20px;'>📋 Uploaded Products - Edit/Delete</h3><input id="adminSearchBox" placeholder="🔍 Product search karo edit ke liye..." value="${window.adminSearchText||''}" oninput="window.adminSearchText=this.value;window.loadProducts();" style="width:100%;padding:12px;margin:8px 0 12px;border:2px solid #4a0e2e;border-radius:8px;font-size:16px;box-sizing:border-box;">`;
+if(isAdmin && window.adminSearchText){let _sb=document.getElementById("adminSearchBox");if(_sb){_sb.focus();_sb.setSelectionRange(_sb.value.length,_sb.value.length);}}
   allDocs.forEach(doc=>{
     const p=doc;
     if(selectedCategory && selectedCategory.trim()!=="" && (p.category||"").trim()!==selectedCategory.trim()) return;
     if(searchText && !p.name.toLowerCase().includes(searchText)) return;
     const validSizes=p.sizes? p.sizes.filter(s=>s&&s.size&&String(s.size).trim()!=="") : [];
     const first=validSizes.length>0?validSizes[0]:{size:"",price:p.price,offer:p.offerPrice||p.price};
-  if(isAdmin && adminList){ adminList.innerHTML+=`<div style="background:white; padding:8px; margin:5px 0; display:flex; gap:8px; align-items:center;"><img src="${p.image}" style="width:40px; height:40px; object-fit:contain;"><span style="flex:1;">${p.name} (Order:${p.order||999})</span><button onclick="editProduct('${p.id}')" style="background:blue; color:white;">✏️</button><button onclick="deleteProduct('${p.id}')" style="background:red; color:white;">🗑️</button><button onclick="toggleOutOfStock('${doc.id}', true)" style="background:${p.outOfStock?'red':'#9e9e9e'};color:#fff;border:none;padding:5px">❌ Out of Stock</button> <button onclick="toggleOutOfStock('${doc.id}', false)" style="background:green;color:#fff;border:none;padding:5px">✅ Stock Me Lao</button></div>`; }
+  if(isAdmin && adminList && (!adminSearchText || p.name.toLowerCase().includes(adminSearchText) || (p.category||"").toLowerCase().includes(adminSearchText))){ adminList.innerHTML+=`<div style="background:white; padding:8px; margin:5px 0; display:flex; gap:8px; align-items:center;"><img src="${p.image}" style="width:40px; height:40px; object-fit:contain;"><span style="flex:1;">${p.name} (Order:${p.order||999})</span><button onclick="editProduct('${p.id}')" style="background:blue; color:white;">✏️</button><button onclick="deleteProduct('${p.id}')" style="background:red; color:white;">🗑️</button><button onclick="toggleOutOfStock('${doc.id}', true)" style="background:${p.outOfStock?'red':'#9e9e9e'};color:#fff;border:none;padding:5px">❌ Out of Stock</button> <button onclick="toggleOutOfStock('${doc.id}', false)" style="background:green;color:#fff;border:none;padding:5px">✅ Stock Me Lao</button></div>`; }
     let discount = first.price>0 ? Math.round((first.price-first.offer)/first.price*100) : 0;
     let offTag = first.offer < first.price ? '<div style="position:absolute;top:6px;left:6px;background:#e91e63;color:white;padding:2px 6px;border-radius:3px;font-size:10px;z-index:2;">' + discount + '% OFF</div>' : '';
     products.innerHTML+=`<div class="card" data-product-id="${doc.id}" onclick="openProductDetail('${doc.id}')">
